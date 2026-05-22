@@ -1,0 +1,8 @@
+{
+  "name": "Earth and Seasons Simulator",
+  "description": "An interactive 3D educational app for children to learn about the seasons, Earth's rotation, and revolution.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
