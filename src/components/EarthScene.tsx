@@ -12,6 +12,383 @@ const SUN_RADIUS = 2;
 const MOON_RADIUS = 0.2;
 const MOON_ORBIT_RADIUS = 2;
 
+const PLANETS = [
+  { name: '水星', radius: 0.3, orbitRadius: 4, color: '#888888', orbit: 88, rot: 58.6, inclination: 7.01, lan: 48.33 },
+  { name: '金星', radius: 0.76, orbitRadius: 7, color: '#e3bb76', orbit: 225, rot: 243, inclination: 3.39, lan: 76.68 },
+  { name: '火星', radius: 0.42, orbitRadius: 21, color: '#c1440e', orbit: 687, rot: 1.03, inclination: 1.85, lan: 49.56 },
+  { name: '木星', radius: 1.8, orbitRadius: 35, color: '#d39c7e', orbit: 4333, rot: 0.41, inclination: 1.30, lan: 100.46 },
+  { name: '土星', radius: 1.5, orbitRadius: 50, color: '#ead6b8', orbit: 10759, rot: 0.45, inclination: 2.49, lan: 113.69 },
+  { name: '天王星', radius: 1.0, orbitRadius: 70, color: '#93b8c4', orbit: 30687, rot: 0.72, inclination: 0.77, lan: 74.01 },
+  { name: '海王星', radius: 1.0, orbitRadius: 90, color: '#4b70dd', orbit: 60190, rot: 0.67, inclination: 1.77, lan: 131.78 }
+];
+
+// Procedural Planet Texture Generator using 2D HTML Canvas
+function createPlanetTexture(name: string, baseColor: string): THREE.Texture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+  
+  // Fill base color
+  ctx.fillStyle = baseColor;
+  ctx.fillRect(0, 0, 512, 256);
+  
+  if (name === '水星') {
+    // Mercury: Dark grey, patchy craters and highlands
+    ctx.fillStyle = '#444444';
+    ctx.fillRect(0, 0, 512, 256);
+    // Darker highland patches
+    for (let i = 0; i < 35; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 256;
+      const r = Math.random() * 40 + 15;
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, '#282828');
+      grad.addColorStop(0.65, '#383838');
+      grad.addColorStop(1, '#44444400');
+      ctx.fillStyle = grad;
+      ctx.globalAlpha = 0.8;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Lighter patches
+    for (let i = 0; i < 20; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 256;
+      const r = Math.random() * 30 + 10;
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, '#666666');
+      grad.addColorStop(1, '#44444400');
+      ctx.fillStyle = grad;
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Crater rims and hollows
+    ctx.globalAlpha = 1.0;
+    for (let i = 0; i < 280; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 256;
+      const r = Math.random() * 3.5 + 1.2;
+      
+      // Shadow
+      ctx.fillStyle = '#121212';
+      ctx.beginPath();
+      ctx.arc(x + r*0.15, y + r*0.15, r, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Lit rim (bright ejecta)
+      ctx.fillStyle = '#dcdcdc';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Flat center
+      ctx.fillStyle = '#3c3c3c';
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (name === '金星') {
+    // Venus: Sulphur yellow/orange soft atmospheric clouds
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, '#86642d');
+    grad.addColorStop(0.2, '#ccb078');
+    grad.addColorStop(0.4, '#e6ce9c');
+    grad.addColorStop(0.65, '#ffd99c');
+    grad.addColorStop(0.85, '#cca15c');
+    grad.addColorStop(1, '#815d1f');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Diagonal wind bands (layers of convective clouds)
+    ctx.globalAlpha = 0.16;
+    for (let i = 0; i < 40; i++) {
+      const y = Math.random() * 256;
+      const h = Math.random() * 30 + 10;
+      const gradLine = ctx.createLinearGradient(0, y, 512, (y + 120) % 256);
+      gradLine.addColorStop(0, '#ffffff');
+      gradLine.addColorStop(0.5, '#ffd28a');
+      gradLine.addColorStop(0.8, '#c29340');
+      gradLine.addColorStop(1, '#ffffff');
+      ctx.fillStyle = gradLine;
+      ctx.fillRect(0, y, 512, h);
+    }
+    // High-altitude atmospheric layers
+    ctx.globalAlpha = 0.28;
+    ctx.strokeStyle = '#fffaf0';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 18; i++) {
+      const y = Math.random() * 240 + 8;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(170, y - 18, 340, y + 18, 512, y - 8);
+      ctx.stroke();
+    }
+  } else if (name === '火星') {
+    // Mars: Red rust base with dark maria bands & dual polar ice caps
+    ctx.fillStyle = '#b64218';
+    ctx.fillRect(0, 0, 512, 256);
+    
+    // Maria (dark mineral areas like Syrtis Major)
+    for (let i = 0; i < 22; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 140 + 55;
+      const rx = Math.random() * 85 + 25;
+      const ry = Math.random() * 45 + 15;
+      const rot = Math.random() * Math.PI;
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, rx);
+      grad.addColorStop(0, '#381a0c');
+      grad.addColorStop(0.55, '#62260d');
+      grad.addColorStop(1, '#b6421800');
+      ctx.fillStyle = grad;
+      ctx.globalAlpha = 0.7;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // High albedo orange-yellow dust dunes
+    for (let i = 0; i < 16; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 180 + 38;
+      const r = Math.random() * 35 + 15;
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, '#db9645');
+      grad.addColorStop(1, '#b6421800');
+      ctx.fillStyle = grad;
+      ctx.globalAlpha = 0.38;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Polar Caps
+    ctx.globalAlpha = 1.0;
+    // North pole (wavy ice edge)
+    ctx.fillStyle = '#fafdfd';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(512, 0);
+    for (let x = 512; x >= 0; x -= 10) {
+      const waveY = 13 + Math.sin(x * 0.08) * 2.5 + Math.cos(x * 0.06) * 1.2;
+      ctx.lineTo(x, waveY);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // South pole
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(0, 256);
+    ctx.lineTo(512, 256);
+    for (let x = 512; x >= 0; x -= 10) {
+      const waveY = 243 + Math.sin(x * 0.09) * 3 + Math.cos(x * 0.11) * 1.5;
+      ctx.lineTo(x, waveY);
+    }
+    ctx.closePath();
+    ctx.fill();
+  } else if (name === '木星') {
+    // Jupiter: Gaseous bands with high detail and the Great Red Spot!
+    const bands = [
+      { y: 0, h: 22, color: '#3d291d' },
+      { y: 22, h: 18, color: '#7a4d30' },
+      { y: 40, h: 20, color: '#cc8c66' },
+      { y: 60, h: 32, color: '#f3dcc0' },
+      { y: 92, h: 24, color: '#9d4224' },
+      { y: 116, h: 14, color: '#dfcca5' },
+      { y: 130, h: 42, color: '#b65431' },
+      { y: 172, h: 26, color: '#cca27c' },
+      { y: 198, h: 26, color: '#76492d' },
+      { y: 224, h: 32, color: '#322116' },
+    ];
+    bands.forEach(b => {
+      ctx.fillStyle = b.color;
+      ctx.fillRect(0, b.y, 512, b.h);
+      
+      // Horizontal turbulence streaks
+      ctx.globalAlpha = 0.4;
+      for (let j = 0; j < 6; j++) {
+        const sy = b.y + Math.random() * b.h;
+        const sh = Math.random() * 4 + 1;
+        ctx.fillStyle = Math.random() > 0.48 ? '#ffffff' : '#190a03';
+        ctx.fillRect(0, sy, 512, sh);
+      }
+    });
+
+    // Great Red Spot
+    ctx.globalAlpha = 1.0;
+    const grsX = 312;
+    const grsY = 176;
+    const grsRx = 30;
+    const grsRy = 16;
+    
+    // Outer shadow rim
+    const rSpotGrad = ctx.createRadialGradient(grsX, grsY, 0, grsX, grsY, grsRx);
+    rSpotGrad.addColorStop(0, '#c72e18');
+    rSpotGrad.addColorStop(0.7, '#961e0e');
+    rSpotGrad.addColorStop(1, 'rgba(150, 30, 14, 0)');
+    ctx.fillStyle = rSpotGrad;
+    ctx.beginPath();
+    ctx.ellipse(grsX, grsY, grsRx, grsRy, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner bright active region
+    ctx.fillStyle = '#ff5120';
+    ctx.beginPath();
+    ctx.ellipse(grsX, grsY, grsRx * 0.52, grsRy * 0.52, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // White storms (ovals)
+    ctx.globalAlpha = 0.75;
+    ctx.fillStyle = '#fafdfd';
+    for (let i = 0; i < 6; i++) {
+      const ox = (220 + i * 85) % 512;
+      const oy = 108 + (i % 2) * 44;
+      ctx.beginPath();
+      ctx.ellipse(ox, oy, 8.5, 5, 0, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    // General turbulence noise / swirls across bands
+    ctx.globalAlpha = 0.14;
+    for (let i = 0; i < 60; i++) {
+      const wx = Math.random() * 512;
+      const wy = Math.random() * 256;
+      const wr = Math.random() * 18 + 5;
+      ctx.fillStyle = Math.random() > 0.5 ? '#fff3e3' : '#281103';
+      ctx.beginPath();
+      ctx.arc(wx, wy, wr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (name === '土星') {
+    // Saturn: Butterscotch calm golden bands
+    const bands = [
+      { y: 0, h: 30, color: '#74624d' },
+      { y: 30, h: 30, color: '#baa177' },
+      { y: 60, h: 20, color: '#dbc598' },
+      { y: 80, h: 45, color: '#ecd0a3' },
+      { y: 125, h: 25, color: '#f5dbba' },
+      { y: 150, h: 40, color: '#ecd0a3' },
+      { y: 190, h: 34, color: '#baa177' },
+      { y: 224, h: 32, color: '#74624d' },
+    ];
+    bands.forEach(b => {
+      ctx.fillStyle = b.color;
+      ctx.fillRect(0, b.y, 512, b.h);
+      
+      ctx.globalAlpha = 0.24;
+      for (let j = 0; j < 5; j++) {
+        const sy = b.y + Math.random() * b.h;
+        const sh = Math.random() * 3 + 0.8;
+        ctx.fillStyle = Math.random() > 0.5 ? '#ffffff' : '#302419';
+        ctx.fillRect(0, sy, 512, sh);
+      }
+    });
+    
+    // Very quiet convective gaseous features
+    ctx.globalAlpha = 0.08;
+    for (let i = 0; i < 20; i++) {
+      const wx = Math.random() * 512;
+      const wy = Math.random() * 256;
+      const wr = Math.random() * 35 + 15;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(wx, wy, wr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (name === '天王星') {
+    // Uranus: Soft cyan atmosphere with haze and pale polar bright rings
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, '#75a6b5');
+    grad.addColorStop(0.35, '#9bc1cf');
+    grad.addColorStop(0.5, '#b8e1ee');
+    grad.addColorStop(0.65, '#9bc1cf');
+    grad.addColorStop(1, '#75a6b5');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Ethereal wide quiet cloud bands
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 6; i++) {
+      const y = Math.random() * 190 + 33;
+      const h = Math.random() * 30 + 15;
+      ctx.fillRect(0, y, 512, h);
+    }
+    
+    // Ice poles
+    const poleN = ctx.createLinearGradient(0, 0, 0, 35);
+    poleN.addColorStop(0, 'rgba(255,255,255,0.4)');
+    poleN.addColorStop(1, 'rgba(255,255,255,0.0)');
+    ctx.fillStyle = poleN;
+    ctx.fillRect(0, 0, 512, 35);
+
+    const poleS = ctx.createLinearGradient(0, 256, 0, 221);
+    poleS.addColorStop(0, 'rgba(255,255,255,0.4)');
+    poleS.addColorStop(1, 'rgba(255,255,255,0.0)');
+    ctx.fillStyle = poleS;
+    ctx.fillRect(0, 221, 512, 35);
+  } else if (name === '海王星') {
+    // Neptune: Deep rich blue with wind bands, Great Dark Spot, and dynamic Scooter cirrus clouds
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, '#1c34a1');
+    grad.addColorStop(0.35, '#2d4ccc');
+    grad.addColorStop(0.55, '#3a5ee6');
+    grad.addColorStop(0.75, '#2644bd');
+    grad.addColorStop(1, '#152b8f');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Deep cyan-blue bands
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = '#567aff';
+    for (let i = 0; i < 6; i++) {
+      const y = 35 + i * 42 + Math.random() * 15;
+      ctx.fillRect(0, y, 512, Math.random() * 14 + 4);
+    }
+
+    // Great Dark Spot Vortex
+    ctx.globalAlpha = 0.6;
+    const gdsX = 212;
+    const gdsY = 140;
+    const gdsRx = 26;
+    const gdsRy = 15;
+    const darkSpot = ctx.createRadialGradient(gdsX, gdsY, 0, gdsX, gdsY, gdsRx);
+    darkSpot.addColorStop(0, '#051147');
+    darkSpot.addColorStop(0.75, '#122482');
+    darkSpot.addColorStop(1, 'rgba(18, 36, 130, 0)');
+    ctx.fillStyle = darkSpot;
+    ctx.beginPath();
+    ctx.ellipse(gdsX, gdsY, gdsRx, gdsRy, -Math.PI / 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // High altitude white wind streaks (Scooter) - drawn using bezier curves
+    ctx.globalAlpha = 0.6;
+    ctx.strokeStyle = '#e2efff';
+    ctx.shadowColor = '#ffffff';
+    ctx.shadowBlur = 1.5;
+    ctx.lineWidth = 1.25;
+    for (let i = 0; i < 15; i++) {
+      const x = Math.random() * 390 + 20;
+      const y = Math.random() * 185 + 35;
+      const len = Math.random() * 85 + 35;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.bezierCurveTo(x + len*0.3, y - 4, x + len*0.7, y + 4, x + len, y);
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1.0;
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  return texture;
+}
+
 export function EarthScene() {
   const { dayOfYear, timeOfDay, isPlaying, speed, setDayOfYear, setTimeOfDay, selectedObserver, cameraView, showOtherPlanets, totalDays, setTotalDays } = useStore();
   const earthRef = useRef<THREE.Group>(null);
@@ -148,15 +525,14 @@ export function EarthScene() {
     return new THREE.Vector3(-Math.cos(dayAngle), 0, -Math.sin(dayAngle)).normalize();
   }, [dayAngle]);
 
-  const PLANETS = [
-    { name: '水星', radius: 0.3, orbitRadius: 4, color: '#888888', orbit: 88, rot: 58.6 },
-    { name: '金星', radius: 0.76, orbitRadius: 7, color: '#e3bb76', orbit: 225, rot: 243 },
-    { name: '火星', radius: 0.42, orbitRadius: 21, color: '#c1440e', orbit: 687, rot: 1.03 },
-    { name: '木星', radius: 1.8, orbitRadius: 35, color: '#d39c7e', orbit: 4333, rot: 0.41 },
-    { name: '土星', radius: 1.5, orbitRadius: 50, color: '#ead6b8', orbit: 10759, rot: 0.45 },
-    { name: '天王星', radius: 1.0, orbitRadius: 70, color: '#93b8c4', orbit: 30687, rot: 0.72 },
-    { name: '海王星', radius: 1.0, orbitRadius: 90, color: '#4b70dd', orbit: 60190, rot: 0.67 }
-  ];
+  // Generate and cache procedural textures for other planets
+  const planetTextures = useMemo(() => {
+    const textures: { [name: string]: THREE.Texture } = {};
+    PLANETS.forEach(p => {
+      textures[p.name] = createPlanetTexture(p.name, p.color);
+    });
+    return textures;
+  }, []);
 
   const planetOrbits = useMemo(() => {
     return PLANETS.map(p => {
@@ -254,19 +630,44 @@ export function EarthScene() {
         const px = Math.cos(pAngle) * p.orbitRadius;
         const pz = Math.sin(pAngle) * p.orbitRadius;
         const pRot = (totalDays / p.rot) * Math.PI * 2;
+        const texture = planetTextures[p.name];
+        
+        // Counteract extreme PointLight proximity intensity near the sun.
+        // We calculate an albedo exposure multiplier so close-in planets do not blow out to pure white circles.
+        const lightScale = Math.min(0.85, Math.pow(p.orbitRadius / 16, 1.2));
+        const matColor = new THREE.Color(lightScale, lightScale, lightScale);
+        
+        // A gentle self-illumination (4%) so details on the shadow sides are gracefully visible.
+        const emissiveColor = new THREE.Color(p.color).multiplyScalar(0.04);
+
+        const inclinationRad = (p.inclination * Math.PI) / 180;
+        const lanRad = (p.lan * Math.PI) / 180;
         
         return (
-          <group key={p.name}>
+          <group key={p.name} rotation={[inclinationRad * Math.cos(lanRad), 0, inclinationRad * Math.sin(lanRad)]}>
             <Line points={p.orbitPoints} color="white" opacity={0.15} transparent lineWidth={1} />
             <group position={[px, 0, pz]}>
               <mesh rotation={[0, pRot, 0]}>
                 <sphereGeometry args={[p.radius, 32, 32]} />
-                <meshStandardMaterial color={p.color} roughness={0.7} />
+                <meshStandardMaterial 
+                  map={texture} 
+                  color={matColor}
+                  emissive={emissiveColor}
+                  emissiveIntensity={1.0}
+                  roughness={0.85}
+                  metalness={0.06}
+                />
               </mesh>
               {p.name === '土星' && (
                 <mesh rotation={[Math.PI/3, pRot, 0]}>
                   <ringGeometry args={[p.radius * 1.3, p.radius * 2.2, 64]} />
-                  <meshStandardMaterial color={p.color} side={THREE.DoubleSide} transparent opacity={0.6} />
+                  <meshStandardMaterial 
+                    color={new THREE.Color(0.8, 0.8, 0.8).multiply(new THREE.Color(p.color))}
+                    side={THREE.DoubleSide} 
+                    transparent 
+                    opacity={0.5} 
+                    roughness={0.8}
+                  />
                 </mesh>
               )}
               {/* Name Label */}
@@ -284,7 +685,7 @@ export function EarthScene() {
       <group position={[earthX, 0, earthZ]}>
         
         {/* Moon and its orbit */}
-        <group>
+        <group rotation={[5.14 * Math.PI / 180, 0, 15 * Math.PI / 180]}>
           <Line points={moonOrbitPoints} color="white" opacity={0.15} transparent lineWidth={1} />
           <mesh position={[moonX, 0, moonZ]}>
             <sphereGeometry args={[MOON_RADIUS, 32, 32]} />
